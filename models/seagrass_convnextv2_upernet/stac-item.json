@@ -29,7 +29,7 @@
     "created": "2026-12-14T00:00:00Z",
     "updated": "2026-12-14T00:00:00Z",
     "title": "Seagrass UPerNet (ConvNeXt V2-Tiny)",
-    "description": "Binary seagrass segmentation of shallow-water drone imagery at about 2 cm per pixel. A UPerNet decoder on a ConvNeXt V2-Tiny encoder, trained on zoom-23 OpenAerialMap drone chips from Timor-Leste with OpenStreetMap seagrass polygons. Outputs WGS84 seagrass meadow polygons for mapper review.",
+    "description": "Binary seagrass segmentation of shallow-water drone imagery at about 2 cm per pixel. A UPerNet decoder on a ConvNeXt V2-Tiny encoder, trained on the MASSIMAL hyperspectral drone dataset (Norway), rebuilt as RGB at the zoom-23 resolution, and not on fAIr data. Outputs WGS84 seagrass meadow polygons for mapper review.",
     "mlm:name": "seagrass-convnextv2-upernet",
     "mlm:architecture": "UPerNet with ConvNeXt V2-Tiny encoder",
     "mlm:total_parameters": 37084289,
@@ -80,9 +80,9 @@
       {
         "key": "confidence_threshold",
         "name": "Confidence threshold",
-        "description": "A pixel is seagrass from this probability on. 0.3 gave the best F1 on the validation chips.",
+        "description": "A pixel is seagrass from this probability on. 0.1 gave the best F1 on the fAIr validation chips for these MASSIMAL-trained weights; about 0.3 suits a model fine-tuned on fAIr data.",
         "type": "float",
-        "default": 0.3,
+        "default": 0.1,
         "min": 0.0,
         "max": 1.0
       },
@@ -325,7 +325,7 @@
       }
     },
     "mlm:hyperparameters": {
-      "inference.confidence_threshold": 0.3,
+      "inference.confidence_threshold": 0.1,
       "inference.min_area_m2": 0.25,
       "inference.simplify_m": 0.06,
       "training.epochs": 10,
@@ -375,7 +375,7 @@
     "checkpoint": {
       "href": "https://huggingface.co/HF_USER/fair-seagrass-convnextv2-upernet/resolve/main/seagrass_convnextv2_upernet.pt",
       "type": "application/octet-stream; framework=pytorch",
-      "title": "PyTorch state dict of the seagrass UPerNet (trained on Timor-Leste zoom-23 chips)",
+      "title": "PyTorch state dict of the seagrass UPerNet (trained on MASSIMAL, Norway)",
       "roles": ["mlm:model", "mlm:weights"],
       "mlm:artifact_type": "torch.save",
       "raster:bands": [
@@ -441,6 +441,11 @@
       "rel": "cite-as",
       "href": "https://doi.org/10.48550/arXiv.2301.00808",
       "title": "ConvNeXt V2: Co-designing and Scaling ConvNets with Masked Autoencoders"
+    },
+    {
+      "rel": "derived_from",
+      "href": "https://doi.org/10.11582/2025.00041",
+      "title": "MASSIMAL hyperspectral drone dataset (training data, CC-BY-4.0)"
     }
   ]
 }

@@ -24,7 +24,7 @@ CLASS_ID = 1  # seagrass
 class DecodeParams:
     """The decoding steps in model pixels (no ground units here); `postprocess.decode_params` builds it."""
 
-    threshold: float = 0.3
+    threshold: float = 0.1
     min_area_px: float = 0.0  # polygons smaller than this many pixels are dropped
     fill_holes_px: float = 0.0  # interior holes smaller than this many pixels are filled
     simplify_px: float = 0.0  # Douglas-Peucker tolerance (0 keeps every pixel edge)

@@ -128,7 +128,8 @@ class DarkIsSeagrass:
 
 
 def test_run_inference(toy_chips):
-    result = pipeline.predict(DarkIsSeagrass(), {"image": str(toy_chips)}, {})
+    # a fixed threshold: the toy chips' bright half sits near 0.2, above the 0.1 default
+    result = pipeline.predict(DarkIsSeagrass(), {"image": str(toy_chips)}, {"confidence_threshold": 0.5})
     assert result["type"] == "FeatureCollection"
     assert len(result["features"]) == 4  # one meadow per chip
     for feature in result["features"]:

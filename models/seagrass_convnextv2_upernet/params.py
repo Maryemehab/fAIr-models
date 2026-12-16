@@ -68,7 +68,7 @@ class PostprocessParams:
     """How the seagrass probability becomes polygons, in ground units (outside the ONNX graph, so all of it stays
     tunable). `postprocess.py` converts the sizes to model pixels with `model_gsd_m`."""
 
-    threshold: float = 0.3  # a pixel is seagrass from this probability on (best F1 of the validation sweep)
+    threshold: float = 0.1  # a pixel is seagrass from this probability on (best F1 of the fAIr validation sweep)
     min_area_m2: float = 0.25  # polygons smaller than this are dropped
     fill_holes_m2: float = 0.25  # interior holes smaller than this are filled
     simplify_m: float = 0.06  # Douglas-Peucker tolerance (0 keeps every pixel edge)
