@@ -58,7 +58,7 @@ class TrainTiles(_TileDataset):
     def _needs_partner(self) -> bool:
         return self.augment is not None and (self.augment.cutmix_prob > 0 or self.augment.histogram_prob > 0)
 
-    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:  # ty: ignore[invalid-method-override]
+    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
         rng = np.random.default_rng((self.seed, self.epoch, idx))
         image, mask = fit_tile(*self._pair(idx), self.window, rng)
         if self.augment is not None:
@@ -73,7 +73,7 @@ class TrainTiles(_TileDataset):
 class EvalTiles(_TileDataset):
     """One tile as served: `(K, 3, w, w)` windows and its `(H, W)` mask at the model resolution."""
 
-    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:  # ty: ignore[invalid-method-override]
+    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
         image, mask = self._pair(idx)
         windows, _, _ = to_windows(image, self.window)
         return torch.from_numpy(windows), torch.from_numpy(mask)

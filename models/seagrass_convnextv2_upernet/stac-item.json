@@ -135,66 +135,12 @@
         "description": "Train the decoder only, so fine-tuning on a new site keeps what the encoder learnt."
       },
       {
-        "key": "unfreeze_from",
-        "type": "str",
-        "default": "none",
-        "values": ["none", "stage0", "stage1", "stage2", "stage3"],
-        "description": "With freeze_encoder, also train the ConvNeXt stages from this one on."
-      },
-      {
-        "key": "warmup_steps",
-        "type": "int",
-        "default": 50,
-        "min": 0,
-        "max": 2000,
-        "description": "Batches of linear learning-rate warmup."
-      },
-      {
-        "key": "scheduler",
-        "type": "str",
-        "default": "cosine",
-        "values": ["cosine", "none"],
-        "description": "Learning-rate decay after the warmup."
-      },
-      {
-        "key": "max_grad_norm",
-        "type": "float",
-        "default": 1.0,
-        "min": 0.0,
-        "max": 10.0,
-        "description": "Gradient clipping norm (0 disables clipping)."
-      },
-      {
-        "key": "early_stop_patience",
-        "type": "int",
-        "default": 5,
-        "min": 1,
-        "max": 50,
-        "description": "Epochs without a better validation IoU before training stops."
-      },
-      {
         "key": "val_ratio",
         "type": "float",
         "default": 0.2,
         "min": 0.05,
         "max": 0.5,
         "description": "Target fraction of chips held out for validation."
-      },
-      {
-        "key": "split_seed",
-        "type": "int",
-        "default": 42,
-        "min": 0,
-        "max": 2147483647,
-        "description": "Seed for the order of the spatial blocks."
-      },
-      {
-        "key": "block_size",
-        "type": "int",
-        "default": 4,
-        "min": 1,
-        "max": 32,
-        "description": "Side of a spatial split block, in OAM tiles."
       }
     ],
     "mlm:input": [
@@ -332,14 +278,7 @@
       "training.batch_size": 8,
       "training.learning_rate": 0.0001,
       "training.freeze_encoder": true,
-      "training.unfreeze_from": "none",
-      "training.warmup_steps": 50,
-      "training.scheduler": "cosine",
-      "training.max_grad_norm": 1.0,
-      "training.early_stop_patience": 5,
-      "training.val_ratio": 0.2,
-      "training.split_seed": 42,
-      "training.block_size": 4
+      "training.val_ratio": 0.2
     },
     "fair:split_spec": {
       "strategy": "spatial",
@@ -352,24 +291,31 @@
       {
         "key": "seagrass_iou",
         "name": "Seagrass IoU",
-        "description": "Seagrass pixel IoU on the validation chips at the confidence threshold: true positive pixels divided by true positive, false positive and false negative pixels summed over all chips, at the model resolution."
+        "description": "Seagrass pixel IoU on the held-out split (the test split when there is one, otherwise validation) at the confidence threshold: true positive pixels divided by true positive, false positive and false negative pixels summed over all chips, at the model resolution."
       },
       {
         "key": "seagrass_f1",
         "name": "Seagrass F1",
-        "description": "Seagrass pixel F1 (harmonic mean of precision and recall) on the validation chips at the confidence threshold, pixels summed over all chips."
+        "description": "Seagrass pixel F1 (harmonic mean of precision and recall) on the held-out split (the test split when there is one, otherwise validation) at the confidence threshold, pixels summed over all chips."
       },
       {
         "key": "seagrass_precision",
         "name": "Seagrass precision",
-        "description": "Fraction of the pixels predicted as seagrass that are labelled seagrass, on the validation chips."
+        "description": "Fraction of the pixels predicted as seagrass that are labelled seagrass, on the held-out split (the test split when there is one, otherwise validation)."
       },
       {
         "key": "seagrass_recall",
         "name": "Seagrass recall",
-        "description": "Fraction of the labelled seagrass pixels that are predicted as seagrass, on the validation chips."
+        "description": "Fraction of the labelled seagrass pixels that are predicted as seagrass, on the held-out split (the test split when there is one, otherwise validation)."
       }
-    ]
+    ],
+    "fair:metrics": {
+      "seagrass_iou": 0.484,
+      "seagrass_f1": 0.652,
+      "seagrass_precision": 0.629,
+      "seagrass_recall": 0.678
+    },
+    "fair:split": { "train_count": 1193, "val_count": 376, "test_count": 409 }
   },
   "assets": {
     "checkpoint": {
@@ -408,11 +354,17 @@
         }
       ]
     },
+    "splits": {
+      "href": "https://raw.githubusercontent.com/hotosm/fAIr-models/refs/heads/develop/models/seagrass_convnextv2_upernet/splits.geojson",
+      "type": "application/geo+json",
+      "title": "Train and validate areas (MASSIMAL images, Norway) and test area (fAIr chips, Hera, Timor-Leste), one feature per split and site",
+      "roles": ["metadata"]
+    },
     "source-code": {
       "href": "https://github.com/hotosm/fAIr-models/tree/develop/models/seagrass_convnextv2_upernet",
       "type": "text/html",
       "roles": ["code"],
-      "mlm:entrypoint": "models.seagrass_convnextv2_upernet.pipeline:predict"
+      "mlm:entrypoint": "models.seagrass_convnextv2_upernet.pipeline:run_inference"
     },
     "mlm:training": {
       "href": "ghcr.io/hotosm/fair-models/seagrass_convnextv2_upernet:latest",
@@ -446,6 +398,12 @@
       "rel": "derived_from",
       "href": "https://doi.org/10.11582/2025.00041",
       "title": "MASSIMAL hyperspectral drone dataset (training data, CC-BY-4.0)"
+    },
+    {
+      "rel": "fair:finetune-example",
+      "href": "https://huggingface.co/datasets/hotosm/fAIr-guru-td-seagrass/raw/ffd576c15462d3efd9052069025e240b2825f2bc/stac/project-55910/project-55910.json",
+      "type": "application/geo+json",
+      "title": "Hera seagrass mapping (Tasking Manager project 55910), outside the base model's train split"
     }
   ]
 }

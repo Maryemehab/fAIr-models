@@ -1,10 +1,7 @@
 """fAIr ZenML pipelines for the seagrass UPerNet on a ConvNeXt V2-Tiny encoder (zoom-23 drone imagery).
 
-Every chip is scaled to the training resolution (`params.MODEL_GSD_M`, 1.84 cm) before the model: a zoom-23 chip is
-used as it is, a coarser one (zoom 22 or 21) is upscaled and cut into 256 px windows. The ONNX graph returns a
-seagrass probability per pixel; `postprocess.py` thresholds it and traces EPSG:4326 polygons.
-
-Training, evaluation and export import torch and timm inside the steps, so the serving image needs neither.
+Prediction lives in `predict.py`, which serving imports. Training, evaluation and export import torch and timm inside
+the steps, so the serving image needs neither.
 """
 
 import io
@@ -17,20 +14,23 @@ from zenml import log_metadata, pipeline, step
 from fair.utils.data import resolve_directory, resolve_path
 from fair.zenml.instrumentation import log_evaluation_results, mlflow_training_context
 from fair.zenml.materializers import CheckpointBytesMaterializer, ONNXMaterializer
-from fair.zenml.metrics import log_baseline_metrics
+from fair.zenml.metrics import log_baseline_metrics, log_loss_history
 
 from .params import PostprocessParams
-from .postprocess import postprocess_outputs
-from .preprocess import preprocess_chip
-from .serve import predict_session
+from .predict import chips_dir as _chips_dir
+from .predict import postprocess as postprocess
+from .predict import predict as predict
+from .predict import preprocess as preprocess
 
-CHIP_PATTERN = "*.tif"
 METRIC_KEYS = ("iou", "f1", "precision", "recall")
-
-
-def _chips_dir(href: str) -> Path:
-    """A local folder of the chips at `href` (an s3:// prefix is downloaded to the local cache)."""
-    return resolve_directory(href, CHIP_PATTERN)
+# Training settings the pipeline fixes; users change only the ones `fair:hyperparameters_spec` declares.
+FIXED_TRAINING = {
+    "unfreeze_from": "none",
+    "warmup_steps": 50,
+    "scheduler": "cosine",
+    "max_grad_norm": 1.0,
+    "early_stop_patience": 5,
+}
 
 
 def _labels_path(href: str) -> Path:
@@ -44,23 +44,6 @@ def _device() -> str:
     import torch
 
     return "cuda" if torch.cuda.is_available() and os.getenv("FAIR_FORCE_CPU") != "1" else "cpu"
-
-
-def preprocess(image_path: Any) -> Any:
-    """One chip -> `(N, 3, 256, 256)` float32 windows in [0, 1] at the model resolution."""
-    windows, _ = preprocess_chip(image_path)
-    return windows
-
-
-def postprocess(raw_output: Any, params: dict[str, Any] | None = None) -> dict[str, Any]:
-    """`predict_session` output (probability per chip) -> EPSG:4326 seagrass polygons as a FeatureCollection."""
-    return postprocess_outputs(raw_output, params)
-
-
-def predict(session: Any, input_images: dict[str, str], params: dict[str, Any]) -> dict[str, Any]:
-    """Seagrass polygons for every chip of `input_images["image"]`; `params` may set `confidence_threshold` and the
-    postprocess sizes (`min_area_m2`, `fill_holes_m2`, `simplify_m`, `open_m`, `close_m`)."""
-    return postprocess(predict_session(session, _chips_dir(input_images["image"]), params), params)
 
 
 @step
@@ -115,11 +98,11 @@ def train_model(
     if num_classes != 2:
         raise ValueError(f"Expected two classes (background and seagrass), got {num_classes}")
     chips = _chips_dir(dataset_chips["image"])
-    cfg = parse_train_params({**hyperparameters, "device": _device()})
+    cfg = parse_train_params({**FIXED_TRAINING, **hyperparameters, "device": _device()})
 
     def log_epoch(epoch: int, metrics: dict[str, float]) -> None:
         for key, value in metrics.items():
-            mlflow.log_metric(key, value, step=epoch)  # ty: ignore[possibly-missing-attribute]
+            mlflow.log_metric(key, value, step=epoch)
 
     with mlflow_training_context(hyperparameters, model_name, base_model_id, dataset_id):
         result = train(
@@ -134,6 +117,7 @@ def train_model(
             val_names=split_info["val_chip_names"],
             on_epoch_end=log_epoch,
         )
+    log_loss_history(result.history["train_loss"], result.history["val_loss"])
     output = io.BytesIO()
     torch.save(result.model.state_dict(), output)
     return output.getvalue()
@@ -157,12 +141,11 @@ def evaluate_model(
     chips = _chips_dir(dataset_chips["image"])
     labels = load_label_source(_labels_path(dataset_labels))
     device = _device()
+    names = split_info.get("test_chip_names") or split_info["val_chip_names"]  # the test split when there is one
 
     def score(weights: Any) -> dict[str, float]:
         model = build_model(weights=weights).to(device)
-        results = score_model(
-            model, images_dir=chips, labels=labels, names=split_info["val_chip_names"], thresholds=(threshold,)
-        )
+        results = score_model(model, images_dir=chips, labels=labels, names=names, thresholds=(threshold,))
         return {f"seagrass_{key}": float(results[threshold][key]) for key in METRIC_KEYS}
 
     metrics = score(io.BytesIO(trained_model))

@@ -1,9 +1,11 @@
+ARG FAIR_PY_OPS_VERSION=0.6.0
+
 # Builder stage: training and batch dependencies (torch from PyPI is the CUDA build on linux/amd64).
 FROM ghcr.io/astral-sh/uv:0.11.8-python3.13-trixie-slim AS builder
 ENV UV_SYSTEM_PYTHON=1 UV_LINK_MODE=copy
-ARG FAIR_PY_OPS_VERSION=0.3.41
+ARG FAIR_PY_OPS_VERSION
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install \
+    uv pip install --no-sources \
     "fair-py-ops[k8s,serve]==${FAIR_PY_OPS_VERSION}" \
     torch==2.15.0 \
     timm==1.0.32 \
@@ -33,7 +35,7 @@ ENTRYPOINT ["/usr/local/bin/python"]
 
 # Test stage: pytest extras for CI.
 FROM runtime AS test
-ARG FAIR_PY_OPS_VERSION=0.3.41
+ARG FAIR_PY_OPS_VERSION
 COPY --from=ghcr.io/astral-sh/uv:0.11.8 /uv /usr/local/bin/uv
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --system "fair-py-ops[test]==${FAIR_PY_OPS_VERSION}"
@@ -41,21 +43,22 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Inference builder: CPU serving venv for the distroless stage (no torch, no timm).
 FROM ghcr.io/astral-sh/uv:0.11.8-trixie-slim AS inference-builder
 ENV UV_PYTHON_INSTALL_DIR=/python UV_PYTHON_PREFERENCE=only-managed
-ARG FAIR_PY_OPS_VERSION=0.3.41
+ARG FAIR_PY_OPS_VERSION
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 RUN uv python install 3.13
 WORKDIR /app
 RUN --mount=type=cache,target=/python/.cache/uv \
-    uv venv && uv pip install \
+    uv venv && uv pip install --no-sources \
     "fair-py-ops[serve]==${FAIR_PY_OPS_VERSION}" \
     onnxruntime==1.28.0 \
     numpy==2.4.2 \
     pillow==12.1.1 \
     pyproj==3.7.2 \
     rasterio==1.5.1
+COPY models/__init__.py /app/models/__init__.py
 COPY models/seagrass_convnextv2_upernet/__init__.py \
-    models/seagrass_convnextv2_upernet/pipeline.py \
+    models/seagrass_convnextv2_upernet/predict.py \
     models/seagrass_convnextv2_upernet/params.py \
     models/seagrass_convnextv2_upernet/tiles.py \
     models/seagrass_convnextv2_upernet/preprocess.py \

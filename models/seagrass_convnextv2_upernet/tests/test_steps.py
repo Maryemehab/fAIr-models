@@ -36,10 +36,14 @@ def split(toy_chips, toy_labels):
         return pipeline.split_dataset.entrypoint({"image": str(toy_chips)}, str(toy_labels), {})
 
 
+LOSS_HISTORY: list[tuple[list[float], list[float]]] = []
+
+
 @pytest.fixture(scope="module")
 def trained(toy_chips, toy_labels, split, base_weights) -> bytes:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(pipeline, "mlflow_training_context", lambda *args: contextlib.nullcontext())
+        patch.setattr(pipeline, "log_loss_history", lambda train, val: LOSS_HISTORY.append((train, val)))
         import mlflow
 
         patch.setattr(mlflow, "log_metric", lambda *args, **kwargs: None)
@@ -88,6 +92,8 @@ def test_train_model(trained):
     weights = torch.load(io.BytesIO(trained), weights_only=True)
     assert weights["head.weight"].shape == (1, 256, 1, 1)
     build_model(weights=io.BytesIO(trained))  # loads strictly into the model
+    # one train and one validation loss per epoch, for fAIr's loss chart
+    assert [(len(train), len(val)) for train, val in LOSS_HISTORY] == [(TRAIN_PARAMS["epochs"], TRAIN_PARAMS["epochs"])]
 
 
 def test_evaluate_model(trained, toy_chips, toy_labels, split, base_weights, monkeypatch):
@@ -104,7 +110,7 @@ def test_evaluate_model(trained, toy_chips, toy_labels, split, base_weights, mon
 
 
 def test_export_onnx(trained):
-    options = onnxruntime.SessionOptions()  # ty: ignore[possibly-missing-attribute]
+    options = onnxruntime.SessionOptions()
     options.intra_op_num_threads = 1
     session = onnxruntime.InferenceSession(pipeline.export_onnx.entrypoint(trained), sess_options=options)
     assert [i.name for i in session.get_inputs()] == [INPUT_NAME]
