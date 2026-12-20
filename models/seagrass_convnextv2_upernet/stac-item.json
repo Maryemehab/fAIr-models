@@ -373,7 +373,7 @@
   },
   "assets": {
     "checkpoint": {
-      "href": "https://huggingface.co/HF_USER/fair-seagrass-convnextv2-upernet/resolve/main/seagrass_convnextv2_upernet.pt",
+      "href": "https://huggingface.co/mariiamehab62/fair-seagrass-convnextv2-upernet/resolve/6782e832f264049b30bfd3170a4ef24c9eb84c43/seagrass_convnextv2_upernet.pt",
       "type": "application/octet-stream; framework=pytorch",
       "title": "PyTorch state dict of the seagrass UPerNet (trained on MASSIMAL, Norway)",
       "roles": ["mlm:model", "mlm:weights"],
@@ -391,7 +391,7 @@
       ]
     },
     "model": {
-      "href": "https://huggingface.co/HF_USER/fair-seagrass-convnextv2-upernet/resolve/main/seagrass_convnextv2_upernet.onnx",
+      "href": "https://huggingface.co/mariiamehab62/fair-seagrass-convnextv2-upernet/resolve/6782e832f264049b30bfd3170a4ef24c9eb84c43/seagrass_convnextv2_upernet.onnx",
       "type": "application/octet-stream; framework=onnx",
       "title": "ONNX model: image (N, 3, 256, 256) in [0, 1] -> probability (N, 256, 256)",
       "roles": ["mlm:model", "mlm:compiled"],
