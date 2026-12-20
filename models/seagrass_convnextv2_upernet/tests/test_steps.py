@@ -152,6 +152,15 @@ def test_run_inference(toy_chips):
     )
 
 
+def test_too_coarse_zoom_predicts_nothing(tmp_path, toy_chips):
+    # a zoom-18 request, like CI's smoke test: no polygons and no error
+    chips = tmp_path / "chips"
+    chips.mkdir()
+    (chips / "OAM-222600-137308-18.tif").write_bytes(sorted(Path(toy_chips).glob("*.tif"))[0].read_bytes())
+    result = pipeline.predict(DarkIsSeagrass(), {"image": str(chips)}, {"confidence_threshold": 0.5})
+    assert result == {"type": "FeatureCollection", "features": []}
+
+
 def test_coarser_zoom_is_upscaled():
     assert chip_scale("OAM-7123196-4393840-23.tif", 256, MODEL_GSD_M) == 1.0
     assert chip_scale("OAM-3561598-2196920-22.tif", 256, MODEL_GSD_M) == pytest.approx(2.0, rel=0.01)

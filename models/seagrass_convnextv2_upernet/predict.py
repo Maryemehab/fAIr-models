@@ -2,20 +2,28 @@
 
 Every chip is scaled to the training resolution (`params.MODEL_GSD_M`, 1.84 cm) before the model: a zoom-23 chip is
 used as it is, a coarser one (zoom 22 or 21) is upscaled and cut into 256 px windows. The ONNX graph returns a
-seagrass probability per pixel; `postprocess.py` thresholds it and traces EPSG:4326 polygons.
+seagrass probability per pixel; `postprocess.py` thresholds it and traces EPSG:4326 polygons. Chips at zoom 20 or
+coarser lose the seagrass texture, so `predict` returns no polygons for them (training refuses them).
 """
 
+import logging
 from pathlib import Path
 from typing import Any
+
+from PIL import Image
 
 from fair.stac.inputs import IMAGE_INPUT
 from fair.utils.data import resolve_directory
 
+from .params import MAX_SCALE, MODEL_GSD_M
 from .postprocess import postprocess_outputs
 from .preprocess import preprocess_chip
-from .serve import predict_session
+from .serve import list_images, predict_session
+from .tiles import tile_gsd_m
 
 CHIP_PATTERN = "*.tif"
+
+log = logging.getLogger(__name__)
 
 
 def chips_dir(href: str) -> Path:
@@ -34,7 +42,18 @@ def postprocess(raw_output: Any, params: dict[str, Any] | None = None) -> dict[s
     return postprocess_outputs(raw_output, params)
 
 
+def too_coarse(chip: Path) -> bool:
+    """True when the chip would need more than `MAX_SCALE` upscaling to reach the model resolution."""
+    with Image.open(chip) as image:
+        width = image.width
+    return tile_gsd_m(chip.name, width) / MODEL_GSD_M > MAX_SCALE
+
+
 def predict(session: Any, input_images: dict[str, str], params: dict[str, Any]) -> dict[str, Any]:
     """Seagrass polygons for every chip of `input_images["image"]`; `params` may set `confidence_threshold`,
-    `min_area_m2` and `simplify_m`."""
-    return postprocess(predict_session(session, chips_dir(input_images[IMAGE_INPUT]), params), params)
+    `min_area_m2` and `simplify_m`. A request at zoom 20 or coarser gets an empty FeatureCollection."""
+    chips = chips_dir(input_images[IMAGE_INPUT])
+    if too_coarse(list_images(chips)[0]):  # one request is one zoom
+        log.warning("%s: the zoom is too coarse for this model (zoom 21 to 23); no polygons returned", chips)
+        return postprocess([], params)
+    return postprocess(predict_session(session, chips, params), params)
