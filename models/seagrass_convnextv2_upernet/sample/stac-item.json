@@ -45,7 +45,7 @@
   ],
   "properties": {
     "title": "seagrass-convnextv2-upernet-sample",
-    "description": "Sample for the seagrass_convnextv2_upernet pipeline: 25 zoom-23 chips of OpenAerialMap drone imagery near Hera, Timor-Leste, inside the area the training labels cover.",
+    "description": "Sample for the seagrass_convnextv2_upernet pipeline: 25 zoom-23 chips of OpenAerialMap drone imagery near Hera, Timor-Leste, inside the area the fAIr labels cover.",
     "label:type": "vector",
     "label:tasks": [
       "segmentation"
@@ -78,7 +78,7 @@
     "fair:source_imagery": "https://api.imagery.hotosm.org/raster/collections/openaerialmap/items/6a029e0cef395bce007be62b/tiles/WebMercatorQuad/{z}/{x}/{y}.tif?assets=visual",
     "fair:geometry_type": "polygon",
     "license": "ODbL-1.0",
-    "label:description": "Seagrass meadow polygons (seamark:type=seagrass) from hotosm/vhr-seagrass-segmentation, the labels the model trained on.",
+    "label:description": "Seagrass meadow polygons (seamark:type=seagrass) from hotosm/vhr-seagrass-segmentation, the fAIr labels of the Hera flights.",
     "created": "2026-12-14T00:42:17.041465+00:00",
     "updated": "2026-12-14T00:42:17.041465+00:00",
     "datetime": "2026-12-14T00:42:17.041465Z"
