@@ -110,7 +110,7 @@ def test_evaluate_model(trained, toy_chips, toy_labels, split, base_weights, mon
 
 
 def test_export_onnx(trained):
-    options = onnxruntime.SessionOptions()
+    options = onnxruntime.SessionOptions()  # ty: ignore[possibly-missing-attribute]
     options.intra_op_num_threads = 1
     session = onnxruntime.InferenceSession(pipeline.export_onnx.entrypoint(trained), sess_options=options)
     assert [i.name for i in session.get_inputs()] == [INPUT_NAME]

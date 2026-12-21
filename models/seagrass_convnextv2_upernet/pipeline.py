@@ -102,7 +102,7 @@ def train_model(
 
     def log_epoch(epoch: int, metrics: dict[str, float]) -> None:
         for key, value in metrics.items():
-            mlflow.log_metric(key, value, step=epoch)
+            mlflow.log_metric(key, value, step=epoch)  # ty: ignore[possibly-missing-attribute]
 
     with mlflow_training_context(hyperparameters, model_name, base_model_id, dataset_id):
         result = train(
