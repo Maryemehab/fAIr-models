@@ -101,7 +101,7 @@ def test_evaluate_model(trained, toy_chips, toy_labels, split, base_weights, mon
     monkeypatch.setattr(pipeline, "log_baseline_metrics", baseline.append)
     monkeypatch.setattr(pipeline, "log_evaluation_results", lambda metrics: None)
     metrics = pipeline.evaluate_model.entrypoint(
-        trained, {"image": str(toy_chips)}, str(toy_labels), {}, split, base_weights
+        trained, {"image": str(toy_chips)}, str(toy_labels), {}, split, base_weights, class_names=["seagrass"]
     )
     spec = {entry["key"] for entry in json.loads(STAC_ITEM.read_text())["properties"]["fair:metrics_spec"]}
     assert set(metrics) == spec

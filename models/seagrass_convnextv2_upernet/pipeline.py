@@ -132,6 +132,7 @@ def evaluate_model(
     split_info: dict[str, Any],
     base_model_weights: str,
     num_classes: int = 2,
+    class_names: list[str] | None = None,
 ) -> Annotated[dict[str, Any], "metrics"]:
     from .dataset import load_label_source
     from .evaluate import score_model
