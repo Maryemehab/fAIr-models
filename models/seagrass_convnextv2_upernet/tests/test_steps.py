@@ -88,6 +88,26 @@ def test_split_needs_two_blocks(tmp_path, toy_chips, toy_labels):
             pipeline.split_dataset.entrypoint({"image": str(one_block)}, str(toy_labels), {})
 
 
+def test_downloaded_jpeg_chip_keeps_its_crs(tmp_path, toy_chips):
+    # fAIr writes OAM chips as JPEG named .tif, georeferenced only in a GDAL .aux.xml sidecar
+    import rasterio
+    import rasterio.shutil
+
+    from fair.utils.data import list_files
+    from models.seagrass_convnextv2_upernet.predict import CHIP_PATTERN
+
+    remote, local = tmp_path / "remote", tmp_path / "local"
+    remote.mkdir()
+    local.mkdir()
+    chip = sorted(Path(toy_chips).glob("*.tif"))[0]
+    rasterio.shutil.copy(chip, remote / chip.name, driver="JPEG")
+    assert (remote / f"{chip.name}.aux.xml").exists()
+    for href in list_files(str(remote), CHIP_PATTERN):  # what chips_dir downloads from s3
+        (local / Path(href).name).write_bytes(Path(href).read_bytes())
+    with rasterio.open(local / chip.name) as src:
+        assert src.crs is not None
+
+
 def test_train_model(trained):
     weights = torch.load(io.BytesIO(trained), weights_only=True)
     assert weights["head.weight"].shape == (1, 256, 1, 1)

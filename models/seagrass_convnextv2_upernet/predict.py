@@ -21,7 +21,8 @@ from .preprocess import preprocess_chip
 from .serve import list_images, predict_session
 from .tiles import tile_gsd_m
 
-CHIP_PATTERN = "*.tif"
+# fAIr stores OAM chips as JPEG named `.tif`, georeferenced only in an `OAM-x-y-z.tif.aux.xml` sidecar: fetch both.
+CHIP_PATTERN = "*.tif*"
 
 log = logging.getLogger(__name__)
 
