@@ -38,9 +38,8 @@
     "mlm:framework": "PyTorch",
     "mlm:framework_version": "2.15.0",
     "mlm:pretrained": true,
-    "mlm:pretrained_source": "https://huggingface.co/datasets/hotosm/vhr-seagrass-segmentation",
+    "mlm:pretrained_source": "ConvNeXt V2-Tiny FCMAE ImageNet-22k/1k (encoder), MASSIMAL rebuilt as RGB (whole network): https://doi.org/10.11582/2025.00041",
     "mlm:accelerator": "amd64",
-    "fair:recommended_zoom": 22,
     "gsd": 0.0184,
     "fair:preview": {
       "center": [125.6946, -8.5316],
