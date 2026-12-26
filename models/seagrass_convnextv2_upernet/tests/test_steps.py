@@ -186,3 +186,7 @@ def test_coarser_zoom_is_upscaled():
     assert chip_scale("OAM-3561598-2196920-22.tif", 256, MODEL_GSD_M) == pytest.approx(2.0, rel=0.01)
     with pytest.raises(ValueError, match="too coarse"):
         chip_scale("OAM-890399-549230-20.tif", 256, MODEL_GSD_M)
+
+
+def test_run_inference_predicts_a_large_area_block_by_block(block_tile_counts):
+    assert block_tile_counts(pipeline, "image") == [256, 96, 96, 36]
