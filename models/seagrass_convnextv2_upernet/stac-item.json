@@ -400,7 +400,7 @@
     },
     {
       "rel": "fair:finetune-example",
-      "href": "https://huggingface.co/datasets/hotosm/fAIr-guru-td-seagrass/raw/ffd576c15462d3efd9052069025e240b2825f2bc/stac/project-55910/project-55910.json",
+      "href": "https://raw.githubusercontent.com/hotosm/fAIr-models/refs/heads/develop/models/seagrass_convnextv2_upernet/finetune-example.json",
       "type": "application/geo+json",
       "title": "Hera seagrass mapping (Tasking Manager project 55910), outside the base model's train split"
     }
